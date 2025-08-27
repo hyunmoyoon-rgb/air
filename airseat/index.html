@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 항공기 좌석 사이즈 안내 가이드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+        }
+        /* Custom animation for result cards */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        /* Simple spinner for loading state */
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3498db;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-4xl">
+        
+        <!-- Header Section -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-blue-600 mb-2">✈️ AI 항공기 좌석 비교 가이드</h1>
+            <p class="text-slate-500">항공편별 좌석 정보를 비교하고 최적의 선택을 찾아보세요.</p>
+        </header>
+
+        <!-- Input Section -->
+        <div class="bg-white p-6 rounded-2xl shadow-lg mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <!-- Airline Selection -->
+                <div>
+                    <label for="airline" class="block text-sm font-medium text-slate-700 mb-1">항공사</label>
+                    <select id="airline" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                        <option value="">항공사를 선택하세요</option>
+                    </select>
+                </div>
+                <!-- Aircraft Model Selection -->
+                <div>
+                    <label for="aircraft" class="block text-sm font-medium text-slate-700 mb-1">항공기 기종</label>
+                    <select id="aircraft" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" disabled>
+                        <option value="">항공사를 먼저 선택</option>
+                    </select>
+                </div>
+                <!-- Seat Class Selection -->
+                <div>
+                    <label for="seat-class" class="block text-sm font-medium text-slate-700 mb-1">좌석 등급</label>
+                    <select id="seat-class" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" disabled>
+                        <option value="all">전체</option>
+                        <option value="economy">이코노미</option>
+                        <option value="business">비즈니스</option>
+                    </select>
+                </div>
+                <!-- Search Button -->
+                <button id="search-btn" class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition transform hover:scale-105 disabled:bg-slate-300 disabled:cursor-not-allowed disabled:transform-none" disabled>
+                    ✨ AI 분석 조회
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-container" class="space-y-6">
+            <!-- Dynamic content will be inserted here -->
+        </div>
+        
+        <!-- Seat Map Notes Section -->
+        <div id="seatmap-notes-container" class="mt-8 hidden">
+            <!-- Seat map notes will be inserted here -->
+        </div>
+
+        <!-- Comparison Section -->
+        <div id="comparison-container" class="mt-12 hidden">
+            <h2 class="text-2xl font-bold text-slate-800 mb-4 border-b-2 border-blue-200 pb-2">다른 항공사 유사 항공편 비교</h2>
+            <div id="comparison-results" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Comparison content will be inserted here -->
+            </div>
+        </div>
+        
+        <!-- Initial Message / Placeholder -->
+        <div id="initial-message" class="text-center py-12">
+            <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <h3 class="mt-2 text-lg font-medium text-slate-900">좌석 정보가 여기에 표시됩니다.</h3>
+            <p class="mt-1 text-sm text-slate-500">궁금한 항공편의 좌석 정보를 조회해보세요.</p>
+        </div>
+    </div>
+
+    <!-- Modal for AI Trip Style Recommendation -->
+    <div id="style-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 relative transform transition-transform duration-300 scale-95">
+            <button id="close-modal" class="absolute top-3 right-4 text-slate-400 hover:text-slate-800 text-2xl font-bold">&times;</button>
+            <h3 class="text-xl font-bold text-blue-600 mb-4">✨ AI 여행 스타일 추천</h3>
+            <div id="modal-content" class="min-h-[60px]">
+                <!-- Loading spinner or content goes here -->
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- MOCK DATA ---
+        // Added seatMapNotes for seat-specific details.
+        const seatData = {
+            "대한항공 (Korean Air)": {
+                type: "FSC",
+                aircrafts: {
+                    "Boeing 777-300ER": {
+                        seats: [
+                            { class: "이코노미", classType: "economy", pitch: "33-34인치 (83-86cm)", width: "17.2인치 (43.6cm)", icon: "👍", vocKeywords: ["장거리엔 조금 불편", "표준 체형에 적합", "서비스 만족"] },
+                            { class: "프레스티지", classType: "business", pitch: "75인치 (190cm)", width: "21.1인치 (53.6cm)", icon: "🌟", vocKeywords: ["누워서 갈 수 있어 최고", "가격 값어치 함", "프라이빗함"] }
+                        ],
+                        seatMapNotes: [
+                            { seatNumber: "28A, 28L", type: "Bad", note: "창문이 없거나 위치가 애매하여 바깥 풍경을 보기 어렵습니다." },
+                            { seatNumber: "45열", type: "Bad", note: "등받이가 완전히 젖혀지지 않아 장거리 비행 시 불편할 수 있습니다." },
+                            { seatNumber: "27열, 44열", type: "Good", note: "비상구 좌석으로 레그룸이 매우 넓어 쾌적합니다." }
+                        ]
+                    },
+                    "Airbus A380-800": {
+                        seats: [
+                            { class: "이코노미", classType: "economy", pitch: "34인치 (86cm)", width: "18.1인치 (46cm)", icon: "👍", vocKeywords: ["넓어서 쾌적함", "2층 창가는 답답", "장거리 비행 추천"] },
+                            { class: "프레스티지 스위트", classType: "business", pitch: "80인치 (203cm)", width: "22.5인치 (57.2cm)", icon: "👑", vocKeywords: ["완벽한 프라이버시", "호텔에 있는 기분", "기내식 최고"] }
+                        ]
+                    }
+                }
+            },
+            "아시아나항공 (Asiana Airlines)": {
+                type: "FSC",
+                aircrafts: {
+                    "Airbus A350-900": {
+                        seats: [
+                            { class: "이코노미", classType: "economy", pitch: "32-33인치 (81-84cm)", width: "18인치 (45.7cm)", icon: "👌", vocKeywords: ["무난함", "A350이라 쾌적", "만족"] },
+                            { class: "이코노미 (레그룸 플러스)", classType: "economy", pitch: "36인치 (91cm)", width: "18인치 (45.7cm)", icon: "👍", vocKeywords: ["다리 쭉 펴도 남음", "추가금액 아깝지 않음", "강력 추천"] },
+                            { class: "비즈니스 스마티움", classType: "business", pitch: "77인치 (195cm)", width: "22인치 (55.8cm)", icon: "🌟", vocKeywords: ["복도 접근 편함", "프라이버시 좋음", "만족스러움"] }
+                        ]
+                    }
+                }
+            },
+            "제주항공 (Jeju Air)": {
+                type: "LCC",
+                aircrafts: {
+                    "Boeing 737-800": {
+                        seats: [
+                            { class: "이코노미", classType: "economy", pitch: "29-31인치 (73-78cm)", width: "17.8인치 (45cm)", icon: "🙂", vocKeywords: ["가격이 저렴", "2시간 이상은 힘듦", "좁지만 괜찮음"] },
+                            { class: "비즈니스 라이트", classType: "business", pitch: "41인치 (104cm)", width: "19.3인치 (49cm)", icon: "✨", vocKeywords: ["LCC의 혁신", "정말 편안함", "비즈니스석 느낌"] }
+                        ],
+                        seatMapNotes: [
+                            { seatNumber: "1, 15, 16열", type: "Good", note: "앞 공간이 넓은 좌석으로 추가 요금으로 구매 가능합니다." },
+                            { seatNumber: "14열", type: "Bad", note: "비상구 바로 앞 좌석으로 등받이 조절이 불가능합니다." },
+                            { seatNumber: "마지막 열", type: "Info", note: "화장실과 갤리(주방)가 가까워 소음이 있을 수 있습니다." }
+                        ]
+                    }
+                }
+            },
+            "진에어 (Jin Air)": {
+                type: "LCC",
+                aircrafts: {
+                    "Boeing 777-200ER": {
+                        seats: [
+                            { class: "이코노미", classType: "economy", pitch: "30-31인치 (76-78cm)", width: "18.1인치 (46cm)", icon: "🙂", vocKeywords: ["좌우는 넓음", "앞뒤 간격은 LCC", "나쁘지 않음"] },
+                            { class: "이코노미 플러스", classType: "economy", pitch: "35-36인치 (88-91cm)", width: "18.1인치 (46cm)", icon: "👍", vocKeywords: ["FSC 이코노미보다 넓음", "가성비 최고", "무조건 추천"] }
+                        ]
+                    }
+                }
+            },
+            "티웨이항공 (T'way Air)": {
+                type: "LCC",
+                aircrafts: {
+                    "Boeing 737-800": {
+                        seats: [
+                            { class: "이코노미", classType: "economy", pitch: "29-30인치 (73-76cm)", width: "17.5인치 (44.5cm)", icon: "🙂", vocKeywords: ["가장 좁은 편", "단거리 전용", "비상구 좌석 추천"] }
+                        ]
+                    }
+                }
+            },
+            "에어서울 (Air Seoul)": {
+                type: "LCC",
+                aircrafts: {
+                    "Airbus A321-200": {
+                        seats: [
+                            { class: "이코노미", classType: "economy", pitch: "29-31인치 (74-79cm)", width: "17.7인치 (45cm)", icon: "🙂", vocKeywords: ["좌석 간격 넓은 편", "민트색 시트 예쁨", "가성비 좋음"] }
+                        ]
+                    }
+                }
+            },
+            "에어부산 (Air Busan)": {
+                type: "LCC",
+                aircrafts: {
+                    "Airbus A321-200": {
+                        seats: [
+                            { class: "이코노미", classType: "economy", pitch: "31-32인치 (79-81cm)", width: "18.1인치 (46cm)", icon: "👍", vocKeywords: ["LCC 중 가장 넓음", "쾌적하고 편안", "부산 출발 최고"] }
+                        ]
+                    }
+                }
+            }
+        };
+
+        // --- DOM Elements ---
+        const airlineSelect = document.getElementById('airline');
+        const aircraftSelect = document.getElementById('aircraft');
+        const seatClassSelect = document.getElementById('seat-class');
+        const searchBtn = document.getElementById('search-btn');
+        const resultsContainer = document.getElementById('results-container');
+        const initialMessage = document.getElementById('initial-message');
+        const seatmapNotesContainer = document.getElementById('seatmap-notes-container');
+        const comparisonContainer = document.getElementById('comparison-container');
+        const comparisonResults = document.getElementById('comparison-results');
+        const styleModal = document.getElementById('style-modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        const modalContent = document.getElementById('modal-content');
+
+        // --- Gemini API Integration ---
+        const apiKey = ""; // This will be handled by the environment.
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+        // --- Gemini API Integration (수정됨) ---
+        async function callGeminiAPI(prompt, retries = 3, delay = 1000) {
+            try {
+                // 이제 Google API가 아닌, 우리 서버(Netlify Function)를 호출합니다.
+                const response = await fetch('/.api/getAiRecommendation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: prompt }) // 프롬프트를 서버로 전송
+                });
+
+                if (!response.ok) {
+                   throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const result = await response.json();
+                return result.recommendation; // 서버에서 보낸 결과 반환
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(res => setTimeout(res, delay));
+                    return callGeminiAPI(prompt, retries - 1, delay * 2);
+                }
+                console.error("Error calling api function:", error);
+                return "AI 추천을 불러오는 데 실패했습니다. 잠시 후 다시 시도해주세요.";
+            }
+        }
+
+        async function getAiRecommendation(seat, airline, aircraft) {
+            const prompt = `항공사 '${airline}', 기종 '${aircraft}', 좌석 등급 '${seat.class}'의 정보를 바탕으로 여행객을 위한 한 줄 추천 코멘트를 생성해줘. 좌석 간격은 ${seat.pitch}, 좌석 너비는 ${seat.width}야. 이 좌석이 어떤 승객(예: 키가 큰, 가성비 중시)이나 어떤 비행(예: 단거리, 장거리)에 적합한지 꼭 언급해줘.`;
+            return callGeminiAPI(prompt);
+        }
+        
+        async function getAiTripStyle(seat, airline, aircraft) {
+            const airlineType = seatData[airline].type === 'FSC' ? '대형 항공사(FSC)' : '저비용 항공사(LCC)';
+            const prompt = `'${airline}'(${airlineType})의 '${aircraft}' 기종 '${seat.class}' 좌석(좌석 간격 ${seat.pitch}, 너비 ${seat.width})에 가장 어울리는 여행 스타일을 추천하고, 그 이유를 한두 문장으로 친절하게 설명해줘. (예: 럭셔리 휴가, 가성비 배낭여행, 단기 출장, 가족 여행 등)`;
+            return callGeminiAPI(prompt);
+        }
+
+        async function getAiVocSummary(seat, airline) {
+            const prompt = `항공사 '${airline}'의 '${seat.class}' 좌석에 대한 사용자들의 평가 키워드는 '${seat.vocKeywords.join(', ')}'이야. 이 키워드들을 바탕으로 실제 사용자들이 남긴 것 같은 생생한 한 줄 평가를 만들어줘.`;
+            return callGeminiAPI(prompt);
+        }
+
+        async function getAiBodyTypeRecommendation(seat) {
+            const prompt = `좌석 간격이 ${seat.pitch}이고 좌석 너비가 ${seat.width}인 항공기 좌석에 가장 적합한 추천 키와 몸무게 범위를 알려줘. '추천 키: Ocm 이하, 추천 몸무게: Okg 이하' 또는 '추천 키: Ocm 이상' 과 같이 간결한 형식으로 답변해줘.`;
+            return callGeminiAPI(prompt);
+        }
+
+        // --- Main Functions ---
+        function populateAirlines() {
+            const airlines = Object.keys(seatData);
+            airlines.forEach(airline => {
+                const option = document.createElement('option');
+                option.value = airline;
+                option.textContent = airline;
+                airlineSelect.appendChild(option);
+            });
+        }
+
+        function updateAircrafts() {
+            const selectedAirline = airlineSelect.value;
+            aircraftSelect.innerHTML = '<option value="">기종을 선택하세요</option>';
+            
+            if (selectedAirline && seatData[selectedAirline]) {
+                const aircrafts = Object.keys(seatData[selectedAirline].aircrafts);
+                aircrafts.forEach(aircraft => {
+                    const option = document.createElement('option');
+                    option.value = aircraft;
+                    option.textContent = aircraft;
+                    aircraftSelect.appendChild(option);
+                });
+                aircraftSelect.disabled = false;
+                seatClassSelect.disabled = false;
+            } else {
+                aircraftSelect.disabled = true;
+                seatClassSelect.disabled = true;
+            }
+            searchBtn.disabled = true;
+        }
+        
+        let currentResults = []; // Store results for modal access
+
+        async function displayResults() {
+            const airline = airlineSelect.value;
+            const aircraft = aircraftSelect.value;
+            const selectedClass = seatClassSelect.value;
+
+            if (!airline || !aircraft) return;
+
+            searchBtn.disabled = true;
+            searchBtn.innerHTML = '<div class="spinner mx-auto"></div>';
+
+            let aircraftInfo = seatData[airline].aircrafts[aircraft];
+            let results = aircraftInfo.seats;
+            
+            if (selectedClass !== 'all') {
+                results = results.filter(seat => seat.classType === selectedClass);
+            }
+            
+            currentResults = results;
+
+            resultsContainer.innerHTML = '';
+            seatmapNotesContainer.innerHTML = '';
+            seatmapNotesContainer.style.display = 'none';
+            initialMessage.style.display = 'none';
+
+            if (results.length === 0) {
+                resultsContainer.innerHTML = `<div class="text-center p-8 bg-white rounded-lg shadow-md"><p class="text-slate-500">선택하신 등급의 좌석 정보가 없습니다.</p></div>`;
+                comparisonContainer.style.display = 'none';
+                resetSearchButton();
+                return;
+            }
+
+            results.forEach((seat, index) => {
+                const card = document.createElement('div');
+                card.id = `card-${index}`;
+                card.className = 'bg-white p-6 rounded-2xl shadow-md border border-slate-200 fade-in';
+                card.innerHTML = `
+                    <div class="flex items-start space-x-4">
+                        <div class="text-4xl">${seat.icon}</div>
+                        <div class="flex-1">
+                            <h3 class="text-xl font-bold text-blue-600">${seat.class}</h3>
+                            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-slate-600">
+                                <div class="flex items-center">
+                                    <svg class="w-5 h-5 mr-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 17l-4 4m0 0l-4-4m4 4V3"></path></svg>
+                                    <strong>좌석 간격:</strong><span class="ml-2">${seat.pitch}</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <svg class="w-5 h-5 mr-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
+                                    <strong>좌석 너비:</strong><span class="ml-2">${seat.width}</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-slate-200 ai-comment-container">
+                                <p class="text-sm font-semibold text-slate-700 mb-1">AI 코멘트 📝</p>
+                                <div class="flex items-center space-x-2"><div class="spinner"></div><p class="text-slate-500 text-sm">AI가 추천 코멘트를 생성 중입니다...</p></div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-slate-100 voc-container">
+                                <p class="text-sm font-semibold text-slate-700 mb-1">사용자 한마디 🗣️</p>
+                                <div class="flex items-center space-x-2"><div class="spinner"></div><p class="text-slate-500 text-sm">실제 후기를 분석 중입니다...</p></div>
+                            </div>
+                             <div class="mt-4 pt-4 border-t border-slate-100 body-type-container">
+                                <p class="text-sm font-semibold text-slate-700 mb-1">추천 신체조건 🏃</p>
+                                <div class="flex items-center space-x-2"><div class="spinner"></div><p class="text-slate-500 text-sm">AI가 분석 중입니다...</p></div>
+                            </div>
+                            <div class="mt-6">
+                                <button class="trip-style-btn bg-blue-50 text-blue-700 text-sm font-semibold px-4 py-2 rounded-lg hover:bg-blue-100 transition" data-index="${index}">
+                                    ✨ AI 여행 스타일 추천 보기
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                resultsContainer.appendChild(card);
+            });
+
+            if (aircraftInfo.seatMapNotes && aircraftInfo.seatMapNotes.length > 0) {
+                displaySeatMapNotes(aircraftInfo.seatMapNotes);
+            }
+
+            document.querySelectorAll('.trip-style-btn').forEach(button => {
+                button.addEventListener('click', handleTripStyleButtonClick);
+            });
+
+            const allPromises = results.map(seat => Promise.all([
+                getAiRecommendation(seat, airline, aircraft),
+                getAiVocSummary(seat, airline),
+                getAiBodyTypeRecommendation(seat)
+            ]));
+
+            const allResults = await Promise.all(allPromises);
+
+            allResults.forEach((res, index) => {
+                const [recommendation, voc, bodyType] = res;
+                const card = document.getElementById(`card-${index}`);
+                
+                const commentContainer = card.querySelector('.ai-comment-container');
+                commentContainer.innerHTML = `<p class="text-sm font-semibold text-slate-700 mb-1">AI 코멘트 📝</p><p class="text-slate-500 text-sm">${recommendation}</p>`;
+
+                const vocContainer = card.querySelector('.voc-container');
+                vocContainer.innerHTML = `<p class="text-sm font-semibold text-slate-700 mb-1">사용자 한마디 🗣️</p><p class="text-slate-500 text-sm italic">"${voc}"</p>`;
+                
+                const bodyTypeContainer = card.querySelector('.body-type-container');
+                bodyTypeContainer.innerHTML = `<p class="text-sm font-semibold text-slate-700 mb-1">추천 신체조건 🏃</p><p class="text-slate-600 text-sm font-medium">${bodyType}</p>`;
+            });
+
+            displayComparison(airline, aircraft);
+            resetSearchButton();
+        }
+
+        function displaySeatMapNotes(notes) {
+            seatmapNotesContainer.style.display = 'block';
+            let notesHtml = `<div class="bg-white p-6 rounded-2xl shadow-md border border-slate-200 fade-in">
+                                <h3 class="text-xl font-bold text-slate-800 mb-4">좌석 번호별 상세 가이드 🗺️</h3>
+                                <ul class="space-y-3">`;
+            
+            const typeInfo = {
+                Good: { icon: '👍', color: 'text-blue-500' },
+                Bad: { icon: '👎', color: 'text-red-500' },
+                Info: { icon: 'ℹ️', color: 'text-yellow-500' }
+            };
+
+            notes.forEach(note => {
+                notesHtml += `
+                    <li class="flex items-start">
+                        <span class="mr-3 text-lg ${typeInfo[note.type].color}">${typeInfo[note.type].icon}</span>
+                        <div>
+                            <strong class="text-slate-700">${note.seatNumber}</strong>
+                            <p class="text-slate-500 text-sm">${note.note}</p>
+                        </div>
+                    </li>
+                `;
+            });
+
+            notesHtml += `</ul></div>`;
+            seatmapNotesContainer.innerHTML = notesHtml;
+        }
+        
+        async function handleTripStyleButtonClick(e) {
+            const index = e.target.dataset.index;
+            const seat = currentResults[index];
+            const airline = airlineSelect.value;
+            const aircraft = aircraftSelect.value;
+            
+            styleModal.classList.remove('hidden');
+            styleModal.querySelector('.transform').classList.remove('scale-95');
+
+            modalContent.innerHTML = `<div class="flex items-center space-x-2"><div class="spinner"></div><p class="text-slate-500">AI가 여행 스타일을 추천 중입니다...</p></div>`;
+
+            const tripStyle = await getAiTripStyle(seat, airline, aircraft);
+            modalContent.innerHTML = `<p class="text-slate-600">${tripStyle}</p>`;
+        }
+
+        function resetSearchButton() {
+            searchBtn.disabled = false;
+            searchBtn.innerHTML = '✨ AI 분석 조회';
+        }
+
+        async function displayComparison(currentAirline, currentAircraft) {
+            comparisonResults.innerHTML = '';
+            const currentAirlineType = seatData[currentAirline].type;
+            let comparisons = [];
+
+            for (const airline in seatData) {
+                if (airline === currentAirline) continue;
+                const aircraftInfo = seatData[airline].aircrafts[currentAircraft];
+                if (aircraftInfo) {
+                    comparisons.push({ airline, aircraft: currentAircraft, data: aircraftInfo.seats });
+                } 
+                else if (currentAirlineType === 'LCC' && (currentAircraft.includes('737') || currentAircraft.includes('A321'))) {
+                     for (const aircraft in seatData[airline].aircrafts) {
+                         if (aircraft.includes('737') || aircraft.includes('A321')) {
+                            comparisons.push({ airline, aircraft, data: seatData[airline].aircrafts[aircraft].seats });
+                            break;
+                         }
+                     }
+                }
+            }
+
+            if (comparisons.length === 0) {
+                comparisonContainer.style.display = 'none';
+                return;
+            }
+            
+            comparisonContainer.style.display = 'block';
+            
+            const comparisonPromises = comparisons.slice(0, 2).map(async (comp) => {
+                const economySeat = comp.data.find(s => s.classType === 'economy' && !s.class.includes('비상구') && !s.class.includes('플러스'));
+                if (!economySeat) return null;
+                const bodyType = await getAiBodyTypeRecommendation(economySeat);
+                return { ...comp, economySeat, bodyType };
+            });
+
+            const comparisonData = (await Promise.all(comparisonPromises)).filter(Boolean);
+
+            comparisonData.forEach((compData, index) => {
+                const { airline, aircraft, economySeat, bodyType } = compData;
+                const card = document.createElement('div');
+                card.className = 'bg-slate-100 p-5 rounded-xl border border-slate-200 fade-in';
+                card.style.animationDelay = `${(index + 2) * 100}ms`;
+                card.innerHTML = `
+                    <h4 class="font-bold text-lg text-slate-700">${airline}</h4>
+                    <p class="text-sm text-slate-500 mb-3">${aircraft} (${economySeat.class})</p>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 17l-4 4m0 0l-4-4m4 4V3"></path></svg>
+                            <strong>간격:</strong><span class="ml-2">${economySeat.pitch}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
+                            <strong>너비:</strong><span class="ml-2">${economySeat.width}</span>
+                        </div>
+                        <div class="flex items-center pt-2 border-t border-slate-200 mt-2">
+                            <strong class="mr-2">🏃 추천:</strong><span class="text-slate-600 font-medium">${bodyType}</span>
+                        </div>
+                    </div>
+                `;
+                comparisonResults.appendChild(card);
+            });
+        }
+
+        // --- Event Listeners ---
+        airlineSelect.addEventListener('change', updateAircrafts);
+        
+        aircraftSelect.addEventListener('change', () => {
+            searchBtn.disabled = !(airlineSelect.value && aircraftSelect.value);
+        });
+
+        searchBtn.addEventListener('click', displayResults);
+
+        closeModalBtn.addEventListener('click', () => {
+            styleModal.querySelector('.transform').classList.add('scale-95');
+            styleModal.classList.add('hidden');
+        });
+
+        styleModal.addEventListener('click', (e) => {
+            if (e.target.id === 'style-modal') {
+                styleModal.querySelector('.transform').classList.add('scale-95');
+                styleModal.classList.add('hidden');
+            }
+        });
+
+        // --- Initial Load ---
+        populateAirlines();
+    </script>
+</body>
+</html>
